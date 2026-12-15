@@ -17,7 +17,7 @@
     lunchEndMin: 13 * 60 + 30,
     dinnerMin: 30,
     minWeekdayOtMin: 30,
-    weekendDeductDinner: true,
+    weekendDeductDinner: false,
     weekendDinnerStartMin: 18 * 60,
     weekendDinnerEndMin: 18 * 60 + 30,
     weekendTiers: [1, 2, 3, 4, 5, 6, 7, 8],

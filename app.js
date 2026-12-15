@@ -36,7 +36,7 @@
   };
 
   const KEYS = {
-    CONFIG: 'ot_ext_config_v1',
+    CONFIG: 'ot_ext_config_v2',
     HISTORY: 'ot_ext_history_v1',   // Array of { id, label, fileName, savedAt, parsed, overrides, dayEdits, summary }
     ACTIVE_ID: 'ot_ext_active_id_v1',
     HOLIDAY_PREFIX: 'ot_ext_holiday_',
@@ -54,7 +54,7 @@
     editingDate: null,
     filter: 'all',
     config: {
-      weekendDeductDinner: true,
+      weekendDeductDinner: false,
       weekendMinHours: 0.5,
       hourlyRate: 0,
     },

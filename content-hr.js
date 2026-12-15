@@ -9,7 +9,7 @@
   let savedOverrides = {};
   let savedDayEdits = {};
   let userConfig = {
-    weekendDeductDinner: true,
+    weekendDeductDinner: false,
     weekendMinHours: 0.5,
     hourlyRate: 0,
   };
@@ -33,9 +33,9 @@
 
   function loadStoredState() {
     if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
-    chrome.storage.local.get(['ot_ext_config_v1', 'ot_ext_history_v1'], function (res) {
-      if (res && res.ot_ext_config_v1) {
-        userConfig = Object.assign(userConfig, res.ot_ext_config_v1);
+    chrome.storage.local.get(['ot_ext_config_v2', 'ot_ext_history_v1'], function (res) {
+      if (res && res.ot_ext_config_v2) {
+        userConfig = Object.assign(userConfig, res.ot_ext_config_v2);
       }
       if (res && res.ot_ext_history_v1) {
         rebuildSavedEdits(res.ot_ext_history_v1);
@@ -47,8 +47,8 @@
       chrome.storage.onChanged.addListener(function (changes, area) {
         if (area !== 'local') return;
         let dirty = false;
-        if (changes.ot_ext_config_v1 && changes.ot_ext_config_v1.newValue) {
-          userConfig = Object.assign(userConfig, changes.ot_ext_config_v1.newValue);
+        if (changes.ot_ext_config_v2 && changes.ot_ext_config_v2.newValue) {
+          userConfig = Object.assign(userConfig, changes.ot_ext_config_v2.newValue);
           dirty = true;
         }
         if (changes.ot_ext_history_v1) {
