@@ -583,7 +583,7 @@
         '<span class="ot-hr-title">⏱ 加班自动汇总（' + scopeTag + '）</span>' +
         '<div class="ot-hr-metrics">' +
           '<span class="ot-hr-pill weekday">平时加班 <strong>' + s.weekdayOtHours.toFixed(2) + 'h</strong>（' + Calc.formatDuration(s.weekdayOtMin) + ' · ' + s.weekdayOtDays + '天）</span>' +
-          '<span class="ot-hr-pill weekend">周末加班 <strong>' + s.weekendOtHours + 'h</strong>（' + s.weekendOtDays + '天）</span>' +
+          '<span class="ot-hr-pill weekend">周末/节假加班 <strong>' + s.weekendOtHours + 'h</strong>（' + s.weekendOtDays + '天）</span>' +
           '<span class="ot-hr-pill total">总计 <strong>' + s.totalOtHours.toFixed(2) + 'h</strong>（≈ ' + compDays + '天调休）</span>' +
           lateHtml +
           (s.incompleteDays > 0 ? '<span class="ot-hr-pill muted">未签退跳过 ' + s.incompleteDays + ' 天</span>' : '') +
@@ -627,7 +627,7 @@
         '<div class="ot-hr-summary-sticky">' +
           '<span class="s-label">📊 加班汇总行' + (isFull ? '（全量）' : '') + '</span>' +
           '<span>平时加班：<span class="s-wk">' + s.weekdayOtHours.toFixed(2) + ' 小时</span>（' + Calc.formatDuration(s.weekdayOtMin) + '，' + s.weekdayOtDays + '天）</span>' +
-          '<span>周末加班：<span class="s-we">' + s.weekendOtHours + ' 小时</span>（' + s.weekendOtDays + '天）</span>' +
+          '<span>周末/节假加班：<span class="s-we">' + s.weekendOtHours + ' 小时</span>（' + s.weekendOtDays + '天）</span>' +
           '<span>合计：<span class="s-tot">' + s.totalOtHours.toFixed(2) + ' 小时</span>（约 ' + compDays + ' 天调休）</span>' +
           '<span class="s-muted">有效工作日 ' + s.validWorkDays + ' 天 · 迟到 ' + s.lateDays + ' 天 · 未完成跳过 ' + s.incompleteDays + ' 天</span>' +
         '</div>';

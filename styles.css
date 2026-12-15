@@ -399,7 +399,10 @@ body.global-dragging::after {
   line-height: 1;
 }
 .cal-corner.rest { color: #8b5cf6; }
+.cal-corner.holiday { color: #e11d48; }
 .cal-corner.makeup { color: #d97706; }
+.cal-cell.is-holiday-bg { background: #fff1f2; border-color: #fecdd3; }
+.cal-cell.is-makeup-bg { background: #fffbeb; border-color: #fde68a; }
 
 .cal-cell.in-month { color: var(--text); }
 .cal-cell.has-data { cursor: pointer; background: var(--surface-muted); border-color: #e2e8f0; }

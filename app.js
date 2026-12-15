@@ -400,7 +400,8 @@
       let subText = '';
       const dots = [];
 
-      // 计算日历角标：补班日标「班」，休息日/法定假日标「休」，普通工作日留白
+      // 计算日历角标：法定节假日标「节」，调休补班标「班」，普通周末标「休」，普通工作日留白
+      const isStatutoryHoliday = Boolean(hInfo && hInfo.isOffDay);
       const effectiveDayType = d
         ? d.dayType
         : (hInfo ? (hInfo.isOffDay ? 'weekend' : 'makeup') : ((dow === 0 || dow === 6) ? 'weekend' : 'workday'));
@@ -408,8 +409,12 @@
       let cornerHtml = '';
       if (effectiveDayType === 'makeup') {
         cornerHtml = '<span class="cal-corner makeup" title="' + escapeHtml(hInfo ? (hInfo.name + '补班') : '调休补班') + '">班</span>';
+        if (!d) classes.push('is-makeup-bg');
+      } else if (isStatutoryHoliday && effectiveDayType === 'weekend') {
+        cornerHtml = '<span class="cal-corner holiday" title="' + escapeHtml(hInfo.name + '（法定节假日）') + '">节</span>';
+        if (!d) classes.push('is-holiday-bg');
       } else if (effectiveDayType === 'weekend') {
-        cornerHtml = '<span class="cal-corner rest" title="' + escapeHtml(hInfo && hInfo.isOffDay ? (hInfo.name + '放假') : '休息日') + '">休</span>';
+        cornerHtml = '<span class="cal-corner rest" title="普通周末休息日">休</span>';
       }
 
       if (d) {
@@ -927,15 +932,26 @@
     }
   });
 
+  async function ensureCalendarYearSynced() {
+    const yStr = String(state.calYear);
+    const hasAny = Object.keys(state.holidayMap).some(function (k) { return k.startsWith(yStr + '-'); });
+    if (!hasAny) {
+      const ok = await syncHolidayYear(yStr, false);
+      if (ok) renderCalendar(state.report);
+    }
+  }
+
   $('btnCalPrev').addEventListener('click', function () {
     state.calMonth--;
     if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
     renderCalendar(state.report);
+    ensureCalendarYearSynced();
   });
   $('btnCalNext').addEventListener('click', function () {
     state.calMonth++;
     if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
     renderCalendar(state.report);
+    ensureCalendarYearSynced();
   });
   calDaysGrid.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-cal-date]');
