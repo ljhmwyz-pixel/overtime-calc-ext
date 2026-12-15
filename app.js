@@ -57,6 +57,7 @@
       weekendDeductDinner: false,
       weekendMinHours: 0.5,
       hourlyRate: 0,
+      applyEdits: true,
     },
   };
 
@@ -81,6 +82,7 @@
   const optWeekendDinner = $('optWeekendDinner');
   const optWeekendMinHours = $('optWeekendMinHours');
   const optHourlyRate = $('optHourlyRate');
+  const optApplyEdits = $('optApplyEdits');
   const filterPills = $('filterPills');
   const toastEl = $('toast');
 
@@ -91,6 +93,7 @@
   const editCheckOut = $('editCheckOut');
   const editLeaveStart = $('editLeaveStart');
   const editLeaveEnd = $('editLeaveEnd');
+  const editManualOt = $('editManualOt');
 
   const pasteModal = $('pasteModal');
   const pasteTextarea = $('pasteTextarea');
@@ -336,15 +339,16 @@
 
   function recalcAndRender(shouldPersist) {
     if (!state.parsed) return;
+    const apply = state.config.applyEdits !== false;
     state.report = Calc.calculateReport(state.parsed, {
-      overrides: state.overrides,
-      dayEdits: state.dayEdits,
+      overrides: apply ? state.overrides : {},
+      dayEdits: apply ? state.dayEdits : {},
       holidayMap: state.holidayMap,
       config: state.config,
     });
     renderSummary(state.report);
     renderTable(state.report);
-    if (shouldPersist !== false) {
+    if (shouldPersist !== false && apply) {
       persistCurrentToHistory();
     }
   }
@@ -469,6 +473,7 @@
     editCheckOut.value = day.checkOut ? day.checkOut.shortTime : '';
     editLeaveStart.value = day.leave ? Calc.formatMinutesToHHMM(day.leave.startMin) : '';
     editLeaveEnd.value = day.leave ? Calc.formatMinutesToHHMM(day.leave.endMin) : '';
+    editManualOt.value = day.manualOvertimeHours != null ? String(day.manualOvertimeHours) : '';
     editModal.classList.remove('hidden');
   }
 
@@ -500,13 +505,30 @@
       leave = { startMin: lsMin, endMin: leMin };
     }
 
+    const rawManualOt = editManualOt.value.trim();
+    let manualOvertimeHours = null;
+    if (rawManualOt !== '') {
+      const parsedOt = parseFloat(rawManualOt);
+      if (Number.isNaN(parsedOt) || parsedOt < 0 || parsedOt > 16) {
+        showToast('填报加班小时需在 0 ~ 16 之间');
+        return;
+      }
+      manualOvertimeHours = parsedOt;
+    }
+
     const edit = {};
     const origInMin = rawRec && rawRec.checkIn ? rawRec.checkIn.minutes : null;
     const origOutMin = rawRec && rawRec.checkOut ? rawRec.checkOut.minutes : null;
     if (inMin !== origInMin) edit.checkInMin = inMin;
     if (outMin !== origOutMin) edit.checkOutMin = outMin;
     edit.leave = leave;
+    if (manualOvertimeHours != null) edit.manualOvertimeHours = manualOvertimeHours;
 
+    if (state.config.applyEdits === false) {
+      state.config.applyEdits = true;
+      optApplyEdits.checked = true;
+      Store.set(KEYS.CONFIG, state.config);
+    }
     state.dayEdits[dateStr] = edit;
     closeEditModal();
     recalcAndRender(true);
@@ -742,6 +764,18 @@
     Store.set(KEYS.CONFIG, state.config);
     recalcAndRender(false);
   });
+  optApplyEdits.addEventListener('change', function () {
+    state.config.applyEdits = optApplyEdits.checked;
+    Store.set(KEYS.CONFIG, state.config);
+    recalcAndRender(false);
+    showToast(optApplyEdits.checked ? '已启用历史修正与请假覆盖' : '已切换为原始考勤数据对比模式');
+  });
+
+  document.querySelectorAll('[data-manual-ot]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      editManualOt.value = btn.dataset.manualOt;
+    });
+  });
 
   btnResetAll.addEventListener('click', function () {
     state.overrides = {};
@@ -784,6 +818,7 @@
       optWeekendDinner.checked = state.config.weekendDeductDinner;
       optWeekendMinHours.value = String(state.config.weekendMinHours);
       optHourlyRate.value = state.config.hourlyRate > 0 ? String(state.config.hourlyRate) : '';
+      optApplyEdits.checked = state.config.applyEdits !== false;
     }
 
     const hist = await Store.get(KEYS.HISTORY, []);

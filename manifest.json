@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "加班时长自动统计助手",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "在派能 HR 考勤页面直接插入加班汇总行与每日加班标签，无需导出即可实时统计平时/周末加班；同时支持独立工作台导入导出与历史归档。",
   "icons": {
     "16": "icons/icon16.png",
@@ -28,6 +28,7 @@
       "matches": [
         "https://hr.pyloncloud.com/*"
       ],
+      "all_frames": true,
       "css": [
         "content-hr.css"
       ],

@@ -111,6 +111,24 @@
   color: #ffffff;
 }
 
+.ot-hr-btn.warn {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #b45309;
+  font-weight: 600;
+}
+
+.ot-hr-btn.warn:hover:not(:disabled) {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.ot-hr-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* 插入到原表格 tbody 最底部的汇总行 */
 tr.ot-hr-summary-row td {
   background: #eff6ff !important;

@@ -122,7 +122,13 @@
           <button class="pill" data-filter="weekend" type="button">周末加班</button>
           <button class="pill" data-filter="abnormal" type="button">迟到 / 请假 / 未签退</button>
         </div>
-        <div class="toolbar-tip">优先级：手动切换 &gt; 国家法定节假日/补班 &gt; 表格(休)与周末</div>
+        <div class="toolbar-right">
+          <label class="control-toggle toolbar-toggle" title="关闭后按原始考勤重算，方便对比；再次开启恢复所有已保存修正">
+            <input id="optApplyEdits" type="checkbox" checked />
+            <span>应用历史修正</span>
+          </label>
+          <span class="toolbar-tip">优先级：手动 &gt; 法定日历 &gt; 表内标记</span>
+        </div>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -177,6 +183,21 @@
             <label class="field"><span>请假结束</span><input id="editLeaveEnd" type="time" /></label>
           </div>
           <p class="field-hint">请假跨午休（12:00-13:30）自动扣除午休；早段请假后按复工时间判定迟到，标准下班仍为 18:00。</p>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">
+            <span>直接填报加班小时（可选，优先覆盖自动计算）</span>
+            <div class="quick-tags">
+              <button class="chip" data-manual-ot="4" type="button">4h</button>
+              <button class="chip" data-manual-ot="6" type="button">6h</button>
+              <button class="chip" data-manual-ot="8" type="button">8h</button>
+              <button class="chip chip-muted" data-manual-ot="" type="button">恢复自动</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>填报小时数（留空则按打卡自动计算，支持 0.5 步进）</span>
+            <input id="editManualOt" type="number" min="0" max="16" step="0.5" placeholder="留空表示自动计算" />
+          </label>
         </div>
       </div>
       <div class="modal-footer">

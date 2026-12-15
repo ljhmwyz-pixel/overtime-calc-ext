@@ -416,6 +416,11 @@
     const hasManualIn = edit.checkInMin != null;
     const hasManualOut = edit.checkOutMin != null;
     const hasManualLeave = edit.leave !== undefined;
+    const hasManualOt =
+      edit.manualOvertimeHours != null &&
+      edit.manualOvertimeHours !== '' &&
+      !Number.isNaN(Number(edit.manualOvertimeHours)) &&
+      Number(edit.manualOvertimeHours) >= 0;
 
     const finalCheckIn = hasManualIn
       ? { minutes: edit.checkInMin, shortTime: formatMinutesToHHMM(edit.checkInMin) }
@@ -426,7 +431,7 @@
     const finalLeave = hasManualLeave ? edit.leave : rec.leave;
 
     const isManuallyEdited = Boolean(
-      hasManualIn || hasManualOut || (hasManualLeave && edit.leave !== rec.leave)
+      hasManualIn || hasManualOut || hasManualOt || (hasManualLeave && edit.leave !== rec.leave)
     );
 
     const leaveWorkMin = calcLeaveWorkMin(finalLeave, cfg);
@@ -443,6 +448,7 @@
       leave: finalLeave,
       leaveWorkMin: leaveWorkMin,
       leaveLabel: leaveLabel,
+      manualOvertimeHours: hasManualOt ? Number(Number(edit.manualOvertimeHours).toFixed(2)) : null,
       isManuallyEdited: isManuallyEdited,
       status: 'normal',
       effectiveStartMin: null,
@@ -459,6 +465,16 @@
       lateMin: 0,
       formulaText: '',
     });
+
+    if (hasManualOt) {
+      const mh = baseResult.manualOvertimeHours;
+      baseResult.overtimeHours = mh;
+      baseResult.overtimeMin = Math.round(mh * 60);
+      baseResult.overtimeCategory = mh > 0 ? (isWeekendRule ? 'weekend' : 'weekday') : 'none';
+      baseResult.formulaText =
+        '手动填报 ' + mh + ' 小时（优先覆盖自动计算' + (leaveLabel ? ('；含请假 ' + leaveLabel) : '') + '）';
+      return baseResult;
+    }
 
     if ((rec.isExempt || isWeekendRule) && !finalCheckIn && !finalCheckOut) {
       baseResult.status = 'rest';
