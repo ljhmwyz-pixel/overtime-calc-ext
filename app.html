@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>加班时长自动统计助手</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⏱</div>
+        <div>
+          <h1>
+            加班时长自动统计
+            <button id="calStatusPill" class="cal-status-pill builtin" type="button" title="点击联网刷新法定节假日与补班日历">
+              <span class="dot"></span><span>已启用内置 2026 法定日历</span>
+            </button>
+          </h1>
+          <p class="subtitle">导入报表或直接 Ctrl+V 粘贴考勤表 · 自动同步国家法定节假日与补班 · 历史月份自动归档</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div id="historyWrap" class="history-wrap hidden">
+          <select id="historySelect" class="history-select" aria-label="切换历史考勤归档"></select>
+          <button id="btnDeleteHistory" class="btn btn-ghost btn-sm" type="button" title="删除当前归档">删</button>
+        </div>
+        <button id="btnPaste" class="btn btn-secondary" type="button">粘贴表格</button>
+        <button id="btnToggleRules" class="btn btn-secondary" type="button">规则与设置</button>
+        <button id="btnCopySummary" class="btn btn-secondary" type="button" disabled>复制汇总</button>
+        <button id="btnExport" class="btn btn-primary" type="button" disabled>导出 Excel</button>
+        <button id="btnOpenFullTab" class="btn btn-ghost hidden" type="button" title="在新标签页全屏打开">全屏</button>
+      </div>
+    </header>
+
+    <!-- 规则与设置面板 -->
+    <section id="rulesPanel" class="card rules-panel hidden">
+      <div class="rules-header">
+        <h2>当前生效计算规则与换算设置</h2>
+        <span class="badge badge-neutral">忽略秒 · 当天 24:00 前 · 自动法定日历 · 本地持久归档</span>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-item">
+          <div class="rule-title">1. 弹性上下班 &amp; 迟到标识</div>
+          <p>早上早于 <strong>08:30</strong> 按 08:30 算；<strong>08:30~09:00</strong> 弹性顺延至 18:00~18:30；超过 <strong>09:00</strong> 按 09:00 算（基准 18:30）并标注<span class="text-danger">迟到</span>。</p>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">2. 午休、晚餐 &amp; 平时门槛</div>
+          <p>午休固定扣除 <strong>12:00~13:30</strong>（1.5h）；工作日基准下班后扣 <strong>30 分钟</strong>晚餐，剩余满 <strong>30 分钟</strong>起算，超过有多少算多少。</p>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">3. 周末 2 / 4 / 6 / 8 小时分级</div>
+          <p>周末扣除午休（及晚餐交集）后，按 <strong>2 / 4 / 6 / 8 小时</strong>就近匹配，最多 8 小时；低于 1 小时计 0；周末无打卡显示正常休息。</p>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">4. 法定日历、请假 &amp; 漏打卡修正</div>
+          <p>内置 2026 法定日历并联网同步任意年份补班/放假；支持任意时段请假与漏打卡手动补录，未签退默认跳过。</p>
+        </div>
+      </div>
+      <div class="rules-controls">
+        <label class="control-toggle">
+          <input id="optWeekendDinner" type="checkbox" checked />
+          <span>周末跨 18:00~18:30 扣晚餐 30 分钟</span>
+        </label>
+        <label class="control-inline">
+          <span>周末最低起算阈值(h)：</span>
+          <input id="optWeekendMinHours" type="number" min="0.5" max="2" step="0.5" value="1" />
+        </label>
+        <label class="control-inline" title="仅保存在本地浏览器，留空则不显示加班费估算">
+          <span>参考时薪(元/h，可选)：</span>
+          <input id="optHourlyRate" type="number" min="0" step="5" placeholder="留空关闭" />
+        </label>
+        <button id="btnResetAll" class="btn btn-ghost btn-sm" type="button">重置当前表修正</button>
+      </div>
+    </section>
+
+    <!-- 上传区 -->
+    <section id="dropZone" class="upload-zone" tabindex="0" role="button" aria-label="点击或拖拽上传考勤表">
+      <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden />
+      <div class="upload-content">
+        <div class="upload-icon">📄</div>
+        <div class="upload-text">
+          <strong>点击选择、拖入考勤表，或直接按 Ctrl+V / Cmd+V 粘贴表格</strong>
+          <span>支持 .xlsx / .xls / .csv 及网页复制的考勤明细（只需含日期和上下班时间） · 数据全存本地</span>
+        </div>
+        <div id="fileBadge" class="file-badge hidden"></div>
+      </div>
+    </section>
+
+    <!-- 汇总卡片 -->
+    <section id="summarySection" class="summary-grid hidden">
+      <div class="stat-card stat-weekday">
+        <div class="stat-label">平时加班</div>
+        <div class="stat-value"><span id="valWeekdayHours">0</span><small>小时</small></div>
+        <div class="stat-sub" id="valWeekdaySub">0 分钟 · 0 天</div>
+      </div>
+      <div class="stat-card stat-weekend">
+        <div class="stat-label">周末加班</div>
+        <div class="stat-value"><span id="valWeekendHours">0</span><small>小时</small></div>
+        <div class="stat-sub" id="valWeekendSub">0 天（2/4/6/8h 分级）</div>
+      </div>
+      <div class="stat-card stat-total">
+        <div class="stat-label">加班总计 / 可调休</div>
+        <div class="stat-value"><span id="valTotalHours">0</span><small>小时</small></div>
+        <div class="stat-sub" id="valTotalSub">约合 0 天调休</div>
+      </div>
+      <div class="stat-card stat-meta">
+        <div class="stat-label">出勤 / 迟到 / 请假</div>
+        <div class="stat-value stat-value-sm" id="valEmployee">-</div>
+        <div class="stat-sub" id="valMetaSub">工作日 0 天 · 未完成 0 天</div>
+      </div>
+    </section>
+
+    <!-- 明细表格 -->
+    <section id="tableSection" class="card table-card hidden">
+      <div class="table-toolbar">
+        <div class="filter-pills" id="filterPills">
+          <button class="pill active" data-filter="all" type="button">全部日期</button>
+          <button class="pill" data-filter="overtime" type="button">仅有加班</button>
+          <button class="pill" data-filter="weekday" type="button">平时加班</button>
+          <button class="pill" data-filter="weekend" type="button">周末加班</button>
+          <button class="pill" data-filter="abnormal" type="button">迟到 / 请假 / 未签退</button>
+        </div>
+        <div class="toolbar-tip">优先级：手动切换 &gt; 国家法定节假日/补班 &gt; 表格(休)与周末</div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>考勤日期</th>
+              <th>日历类型</th>
+              <th>签到 / 签退</th>
+              <th>起算 / 基准下班</th>
+              <th>状态与类别</th>
+              <th class="col-num">加班时长</th>
+              <th>计算明细</th>
+              <th class="col-action">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 漏打卡修正 / 请假设置弹窗 -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">修正打卡 / 请假设置</h3>
+          <p id="modalSub" class="modal-sub"></p>
+        </div>
+        <button id="btnCloseModal" class="modal-close" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-section">
+          <div class="form-section-title">打卡时间修正（留空保持原始状态）</div>
+          <div class="form-row-2">
+            <label class="field"><span>签到时间 (HH:MM)</span><input id="editCheckIn" type="time" /></label>
+            <label class="field"><span>签退时间 (HH:MM)</span><input id="editCheckOut" type="time" /></label>
+          </div>
+          <p class="field-hint">漏打卡或需要预估今天下班时长时，可直接补填；最晚当天 23:59。</p>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">
+            <span>请假时间段（可选）</span>
+            <div class="quick-tags">
+              <button class="chip" id="btnLeaveAm" type="button">上午半天 08:30-12:00</button>
+              <button class="chip" id="btnLeavePm" type="button">下午半天 13:30-18:00</button>
+              <button class="chip chip-muted" id="btnLeaveClear" type="button">清除请假</button>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <label class="field"><span>请假开始</span><input id="editLeaveStart" type="time" /></label>
+            <label class="field"><span>请假结束</span><input id="editLeaveEnd" type="time" /></label>
+          </div>
+          <p class="field-hint">请假跨午休（12:00-13:30）自动扣除午休；早段请假后按复工时间判定迟到，标准下班仍为 18:00。</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnRestoreDay" class="btn btn-ghost" type="button">恢复原始记录</button>
+        <div class="modal-footer-right">
+          <button id="btnCancelModal" class="btn btn-secondary" type="button">取消</button>
+          <button id="btnSaveModal" class="btn btn-primary" type="button">保存并重算</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 粘贴表格弹窗 -->
+  <div id="pasteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="pasteModalTitle">直接粘贴考勤表格</h3>
+          <p class="modal-sub">支持从 Excel、钉钉、公司 OA 网页直接复制后粘贴（含日期与上下班时间即可）</p>
+        </div>
+        <button id="btnClosePaste" class="modal-close" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="pasteTextarea" class="paste-area" rows="8" placeholder="例如：&#10;日期&#9;签到时间&#9;签退时间&#10;2026-12-01&#9;08:30&#9;20:34&#10;2026-12-02&#9;08:13&#9;21:30"></textarea>
+      </div>
+      <div class="modal-footer">
+        <span class="field-hint" style="margin:0;">也可在主页任意位置直接按 Ctrl+V / Cmd+V</span>
+        <div class="modal-footer-right">
+          <button id="btnCancelPaste" class="btn btn-secondary" type="button">取消</button>
+          <button id="btnConfirmPaste" class="btn btn-primary" type="button">解析并计算</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

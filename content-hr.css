@@ -1,0 +1,161 @@
+/* 注入到 hr.pyloncloud.com 考勤页面的加班汇总栏与表格汇总行 */
+.ot-hr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #f0f7ff 0%, #f5f3ff 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
+}
+
+.ot-hr-bar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.ot-hr-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #1e40af;
+  font-size: 13px;
+}
+
+.ot-hr-metrics {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ot-hr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ot-hr-pill strong {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.ot-hr-pill.weekday strong { color: #2563eb; }
+.ot-hr-pill.weekend strong { color: #7c3aed; }
+.ot-hr-pill.total {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.ot-hr-pill.total strong { color: #059669; }
+.ot-hr-pill.warn {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.ot-hr-pill.muted {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.ot-hr-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ot-hr-btn {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.4;
+}
+
+.ot-hr-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.ot-hr-btn.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.ot-hr-btn.primary:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+/* 插入到原表格 tbody 最底部的汇总行 */
+tr.ot-hr-summary-row td {
+  background: #eff6ff !important;
+  border-top: 2px solid #93c5fd !important;
+  border-bottom: 1px solid #bfdbfe !important;
+  padding: 0 !important;
+  height: 40px;
+}
+
+.ot-hr-summary-sticky {
+  position: sticky;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.ot-hr-summary-sticky .s-label {
+  font-weight: 700;
+  color: #1e40af;
+}
+
+.ot-hr-summary-sticky .s-wk { color: #2563eb; font-weight: 700; }
+.ot-hr-summary-sticky .s-we { color: #7c3aed; font-weight: 700; }
+.ot-hr-summary-sticky .s-tot { color: #059669; font-weight: 700; }
+.ot-hr-summary-sticky .s-muted { color: #64748b; font-size: 12px; }
+
+/* 每行日期旁的小巧加班标签 */
+.ot-hr-day-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+.ot-hr-day-badge.weekday { background: #dbeafe; color: #1d4ed8; }
+.ot-hr-day-badge.weekend { background: #ede9fe; color: #6d28d9; }
+.ot-hr-day-badge.late { background: #fee2e2; color: #dc2626; }
+.ot-hr-day-badge.incomplete { background: #fef3c7; color: #b45309; }
