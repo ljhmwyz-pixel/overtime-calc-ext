@@ -10,7 +10,7 @@
   let savedDayEdits = {};
   let userConfig = {
     weekendDeductDinner: true,
-    weekendMinHours: 1,
+    weekendMinHours: 0.5,
     hourlyRate: 0,
   };
 

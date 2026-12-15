@@ -20,8 +20,8 @@
     weekendDeductDinner: true,
     weekendDinnerStartMin: 18 * 60,
     weekendDinnerEndMin: 18 * 60 + 30,
-    weekendTiers: [2, 4, 6, 8],
-    weekendMinHours: 1,
+    weekendTiers: [1, 2, 3, 4, 5, 6, 7, 8],
+    weekendMinHours: 0.5,
   };
 
   const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -385,8 +385,8 @@
   }
 
   function snapWeekendHours(netHours, config) {
-    const tiers = (config.weekendTiers || [2, 4, 6, 8]).slice().sort(function (a, b) { return a - b; });
-    const minHours = config.weekendMinHours != null ? config.weekendMinHours : 1;
+    const tiers = (config.weekendTiers || [1, 2, 3, 4, 5, 6, 7, 8]).slice().sort(function (a, b) { return a - b; });
+    const minHours = config.weekendMinHours != null ? config.weekendMinHours : 0.5;
     if (netHours < minHours) return 0;
 
     let best = tiers[0];

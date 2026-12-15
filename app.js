@@ -55,7 +55,7 @@
     filter: 'all',
     config: {
       weekendDeductDinner: true,
-      weekendMinHours: 1,
+      weekendMinHours: 0.5,
       hourlyRate: 0,
     },
   };
@@ -355,7 +355,7 @@
     $('valWeekdaySub').textContent = Calc.formatDuration(s.weekdayOtMin) + ' · 共 ' + s.weekdayOtDays + ' 天';
 
     $('valWeekendHours').textContent = s.weekendOtHours.toFixed(1).replace(/\.0$/, '');
-    $('valWeekendSub').textContent = '共 ' + s.weekendOtDays + ' 天（按 2 / 4 / 6 / 8h 分级）';
+    $('valWeekendSub').textContent = '共 ' + s.weekendOtDays + ' 天（就近整小时，最多 8h）';
 
     $('valTotalHours').textContent = s.totalOtHours.toFixed(2);
     const compDays = (s.totalOtMin / (8 * 60)).toFixed(2);
@@ -581,7 +581,7 @@
       ['姓名', r.employeeName || '-', ''],
       ['统计日期范围', r.days.length ? (r.days[0].dateStr + ' ~ ' + r.days[r.days.length - 1].dateStr) : '-', '共 ' + s.totalRecords + ' 天'],
       ['平时加班（小时）', s.weekdayOtHours, Calc.formatDuration(s.weekdayOtMin) + '（共 ' + s.weekdayOtDays + ' 天）'],
-      ['周末加班（小时）', s.weekendOtHours, '共 ' + s.weekendOtDays + ' 天（按 2/4/6/8h 分级）'],
+      ['周末加班（小时）', s.weekendOtHours, '共 ' + s.weekendOtDays + ' 天（就近整小时，最多 8h）'],
       ['加班总计（小时）', s.totalOtHours, '约合 ' + (s.totalOtMin / (8 * 60)).toFixed(2) + ' 天调休'],
       ['有效工作日天数', s.validWorkDays, ''],
       ['迟到天数', s.lateDays, '超过 09:00 按 09:00 算并标识迟到'],
