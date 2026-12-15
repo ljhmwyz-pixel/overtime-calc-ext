@@ -6,20 +6,61 @@
 
   const holidayMap = Object.assign({}, Calc.BUILTIN_HOLIDAYS);
   const syncedYears = new Set();
+  let savedOverrides = {};
+  let savedDayEdits = {};
   let userConfig = {
     weekendDeductDinner: true,
     weekendMinHours: 1,
     hourlyRate: 0,
   };
 
-  function loadUserConfig() {
+  function rebuildSavedEdits(history) {
+    const nextOverrides = {};
+    const nextDayEdits = {};
+    if (Array.isArray(history)) {
+      // 按保存时间从旧到新合并，确保最新修正生效
+      const ordered = history.slice().sort(function (a, b) {
+        return (a.savedAt || 0) - (b.savedAt || 0);
+      });
+      ordered.forEach(function (item) {
+        if (item && item.overrides) Object.assign(nextOverrides, item.overrides);
+        if (item && item.dayEdits) Object.assign(nextDayEdits, item.dayEdits);
+      });
+    }
+    savedOverrides = nextOverrides;
+    savedDayEdits = nextDayEdits;
+  }
+
+  function loadStoredState() {
     if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
-    chrome.storage.local.get(['ot_ext_config_v1'], function (res) {
+    chrome.storage.local.get(['ot_ext_config_v1', 'ot_ext_history_v1'], function (res) {
       if (res && res.ot_ext_config_v1) {
         userConfig = Object.assign(userConfig, res.ot_ext_config_v1);
-        scheduleScan();
       }
+      if (res && res.ot_ext_history_v1) {
+        rebuildSavedEdits(res.ot_ext_history_v1);
+      }
+      scheduleScan();
     });
+
+    if (chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener(function (changes, area) {
+        if (area !== 'local') return;
+        let dirty = false;
+        if (changes.ot_ext_config_v1 && changes.ot_ext_config_v1.newValue) {
+          userConfig = Object.assign(userConfig, changes.ot_ext_config_v1.newValue);
+          dirty = true;
+        }
+        if (changes.ot_ext_history_v1) {
+          rebuildSavedEdits(changes.ot_ext_history_v1.newValue || []);
+          dirty = true;
+        }
+        if (dirty) {
+          document.querySelectorAll('.ui-table-grid').forEach(function (g) { delete g.dataset.otSig; });
+          scheduleScan();
+        }
+      });
+    }
   }
 
   function requestHolidayYears(years) {
@@ -326,6 +367,7 @@
     const range = report.days.length
       ? (report.days[0].dateStr.slice(5) + ' ~ ' + report.days[report.days.length - 1].dateStr.slice(5))
       : '';
+    const editedCount = report.days.filter(function (d) { return d.isManuallyEdited; }).length;
     const sig = [
       extracted.mode,
       report.days.length,
@@ -333,6 +375,8 @@
       s.weekendOtMin,
       s.lateDays,
       s.incompleteDays,
+      s.totalLeaveMin,
+      editedCount,
       userConfig.hourlyRate || 0,
       userConfig.weekendDeductDinner ? 1 : 0,
       userConfig.weekendMinHours,
@@ -450,6 +494,15 @@
           lb.textContent = '迟到' + d.lateMin + '分';
           ref.dateCell.appendChild(lb);
         }
+
+        if (d.isManuallyEdited) {
+          const eb = document.createElement('span');
+          eb.className = 'ot-hr-day-badge edited';
+          eb.setAttribute('data-ot-ext', '1');
+          eb.title = d.formulaText;
+          eb.textContent = '已修正';
+          ref.dateCell.appendChild(eb);
+        }
       });
     }
   }
@@ -471,6 +524,8 @@
       }
 
       const report = Calc.calculateReport(extracted.parsed, {
+        overrides: savedOverrides,
+        dayEdits: savedDayEdits,
         holidayMap: holidayMap,
         config: userConfig,
       });
@@ -498,6 +553,6 @@
   });
 
   observer.observe(document.body, { childList: true, subtree: true });
-  loadUserConfig();
+  loadStoredState();
   scheduleScan();
 })();
