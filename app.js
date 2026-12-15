@@ -393,11 +393,24 @@
 
     for (let day = 1; day <= daysInMonth; day++) {
       const dateStr = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const dow = new Date(y, m, day).getDay();
       const d = dayMap.get(dateStr);
       const hInfo = state.holidayMap[dateStr];
       const classes = ['cal-cell', 'in-month'];
       let subText = '';
       const dots = [];
+
+      // 计算日历角标：补班日标「班」，休息日/法定假日标「休」，普通工作日留白
+      const effectiveDayType = d
+        ? d.dayType
+        : (hInfo ? (hInfo.isOffDay ? 'weekend' : 'makeup') : ((dow === 0 || dow === 6) ? 'weekend' : 'workday'));
+
+      let cornerHtml = '';
+      if (effectiveDayType === 'makeup') {
+        cornerHtml = '<span class="cal-corner makeup" title="' + escapeHtml(hInfo ? (hInfo.name + '补班') : '调休补班') + '">班</span>';
+      } else if (effectiveDayType === 'weekend') {
+        cornerHtml = '<span class="cal-corner rest" title="' + escapeHtml(hInfo && hInfo.isOffDay ? (hInfo.name + '放假') : '休息日') + '">休</span>';
+      }
 
       if (d) {
         classes.push('has-data');
@@ -412,7 +425,7 @@
           subText = '缺卡';
         } else if (d.status === 'rest') {
           classes.push('cat-rest');
-          subText = hInfo && hInfo.isOffDay ? hInfo.name.slice(0, 2) : '休';
+          subText = hInfo && hInfo.isOffDay ? hInfo.name.slice(0, 2) : '';
         }
         if (d.isLate) dots.push('<span class="cal-dot late" title="迟到"></span>');
         if (d.leaveWorkMin > 0) dots.push('<span class="cal-dot leave" title="请假"></span>');
@@ -422,11 +435,15 @@
       }
 
       if (state.selectedDate === dateStr) classes.push('is-selected');
+      const dayTypeDesc = effectiveDayType === 'makeup'
+        ? (hInfo ? hInfo.name + '补班(工作日)' : '补班(工作日)')
+        : (effectiveDayType === 'weekend' ? (hInfo && hInfo.isOffDay ? hInfo.name + '(休息日)' : '休息日') : '工作日');
 
       cells.push(
         '<button type="button" class="' + classes.join(' ') + '"' +
           (d ? (' data-cal-date="' + dateStr + '"') : ' disabled') +
-          ' title="' + escapeHtml(d ? (dateStr + ' ' + d.formulaText) : dateStr) + '">' +
+          ' title="' + escapeHtml(dateStr + ' ' + dayTypeDesc + (d ? (' · ' + d.formulaText) : '')) + '">' +
+          cornerHtml +
           '<span class="cal-day-num">' + day + '</span>' +
           (subText ? ('<span class="cal-day-sub">' + escapeHtml(subText) + '</span>') : '') +
           (dots.length ? ('<span class="cal-dots">' + dots.join('') + '</span>') : '') +

@@ -372,10 +372,11 @@ body.global-dragging::after {
 }
 
 .cal-cell {
+  position: relative;
   border: 1px solid transparent;
   border-radius: 7px;
-  padding: 4px 2px;
-  min-height: 40px;
+  padding: 5px 2px 4px;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -388,6 +389,17 @@ body.global-dragging::after {
   font-family: inherit;
   transition: all 0.12s ease;
 }
+
+.cal-corner {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cal-corner.rest { color: #8b5cf6; }
+.cal-corner.makeup { color: #d97706; }
 
 .cal-cell.in-month { color: var(--text); }
 .cal-cell.has-data { cursor: pointer; background: var(--surface-muted); border-color: #e2e8f0; }
