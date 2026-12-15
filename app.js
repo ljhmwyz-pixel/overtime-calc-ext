@@ -52,6 +52,9 @@
     dayEdits: {},
     holidayMap: Object.assign({}, Calc.BUILTIN_HOLIDAYS),
     editingDate: null,
+    selectedDate: null,
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
     filter: 'all',
     config: {
       weekendDeductDinner: false,
@@ -84,6 +87,9 @@
   const optHourlyRate = $('optHourlyRate');
   const optApplyEdits = $('optApplyEdits');
   const filterPills = $('filterPills');
+  const calMonthTitle = $('calMonthTitle');
+  const calDaysGrid = $('calDaysGrid');
+  const calSelectedTip = $('calSelectedTip');
   const toastEl = $('toast');
 
   const editModal = $('editModal');
@@ -279,6 +285,12 @@
     state.overrides = item.overrides || {};
     state.dayEdits = item.dayEdits || {};
     state.filter = 'all';
+    state.selectedDate = null;
+    if (state.parsed.records.length) {
+      const p = state.parsed.records[0].dateStr.split('-').map(Number);
+      state.calYear = p[0];
+      state.calMonth = p[1] - 1;
+    }
 
     filterPills.querySelectorAll('.pill').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.filter === 'all');
@@ -320,6 +332,12 @@
     state.overrides = {};
     state.dayEdits = {};
     state.filter = 'all';
+    state.selectedDate = null;
+    if (parsed.records.length) {
+      const p = parsed.records[0].dateStr.split('-').map(Number);
+      state.calYear = p[0];
+      state.calMonth = p[1] - 1;
+    }
 
     filterPills.querySelectorAll('.pill').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.filter === 'all');
@@ -347,9 +365,90 @@
       config: state.config,
     });
     renderSummary(state.report);
+    renderCalendar(state.report);
     renderTable(state.report);
     if (shouldPersist !== false && apply) {
       persistCurrentToHistory();
+    }
+  }
+
+  function renderCalendar(report) {
+    if (!calDaysGrid) return;
+    const y = state.calYear;
+    const m = state.calMonth;
+    calMonthTitle.textContent = y + ' 年 ' + (m + 1) + ' 月';
+
+    const dayMap = new Map();
+    if (report && report.days) {
+      report.days.forEach(function (d) { dayMap.set(d.dateStr, d); });
+    }
+
+    const firstDow = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const cells = [];
+
+    for (let i = 0; i < firstDow; i++) {
+      cells.push('<div class="cal-cell"></div>');
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const d = dayMap.get(dateStr);
+      const hInfo = state.holidayMap[dateStr];
+      const classes = ['cal-cell', 'in-month'];
+      let subText = '';
+      const dots = [];
+
+      if (d) {
+        classes.push('has-data');
+        if (d.overtimeCategory === 'weekday') {
+          classes.push('cat-weekday');
+          subText = '+' + d.overtimeHours.toFixed(1).replace(/\.0$/, '') + 'h';
+        } else if (d.overtimeCategory === 'weekend') {
+          classes.push('cat-weekend');
+          subText = '+' + d.overtimeHours + 'h';
+        } else if (d.status === 'incomplete') {
+          classes.push('cat-incomplete');
+          subText = '缺卡';
+        } else if (d.status === 'rest') {
+          classes.push('cat-rest');
+          subText = hInfo && hInfo.isOffDay ? hInfo.name.slice(0, 2) : '休';
+        }
+        if (d.isLate) dots.push('<span class="cal-dot late" title="迟到"></span>');
+        if (d.leaveWorkMin > 0) dots.push('<span class="cal-dot leave" title="请假"></span>');
+        if (d.isManuallyEdited) dots.push('<span class="cal-dot edited" title="已修正"></span>');
+      } else if (hInfo) {
+        subText = hInfo.isOffDay ? hInfo.name.slice(0, 2) : '补班';
+      }
+
+      if (state.selectedDate === dateStr) classes.push('is-selected');
+
+      cells.push(
+        '<button type="button" class="' + classes.join(' ') + '"' +
+          (d ? (' data-cal-date="' + dateStr + '"') : ' disabled') +
+          ' title="' + escapeHtml(d ? (dateStr + ' ' + d.formulaText) : dateStr) + '">' +
+          '<span class="cal-day-num">' + day + '</span>' +
+          (subText ? ('<span class="cal-day-sub">' + escapeHtml(subText) + '</span>') : '') +
+          (dots.length ? ('<span class="cal-dots">' + dots.join('') + '</span>') : '') +
+        '</button>'
+      );
+    }
+
+    calDaysGrid.innerHTML = cells.join('');
+
+    if (state.selectedDate) {
+      calSelectedTip.innerHTML = '<span>已按月历定位：' + escapeHtml(state.selectedDate) + '</span><button type="button" id="btnClearCalDate">显示全部</button>';
+      calSelectedTip.classList.remove('hidden');
+      const clr = $('btnClearCalDate');
+      if (clr) {
+        clr.onclick = function () {
+          state.selectedDate = null;
+          renderCalendar(state.report);
+          renderTable(state.report);
+        };
+      }
+    } else {
+      calSelectedTip.classList.add('hidden');
     }
   }
 
@@ -379,12 +478,16 @@
   }
 
   function filterDays(days) {
+    let list = days;
+    if (state.selectedDate) {
+      list = list.filter(function (d) { return d.dateStr === state.selectedDate; });
+    }
     switch (state.filter) {
-      case 'overtime': return days.filter(function (d) { return d.overtimeMin > 0; });
-      case 'weekday': return days.filter(function (d) { return d.overtimeCategory === 'weekday'; });
-      case 'weekend': return days.filter(function (d) { return d.overtimeCategory === 'weekend'; });
-      case 'abnormal': return days.filter(function (d) { return d.status === 'incomplete' || d.isLate || d.leaveWorkMin > 0 || d.isManuallyEdited; });
-      default: return days;
+      case 'overtime': return list.filter(function (d) { return d.overtimeMin > 0; });
+      case 'weekday': return list.filter(function (d) { return d.overtimeCategory === 'weekday'; });
+      case 'weekend': return list.filter(function (d) { return d.overtimeCategory === 'weekend'; });
+      case 'abnormal': return list.filter(function (d) { return d.status === 'incomplete' || d.isLate || d.leaveWorkMin > 0 || d.isManuallyEdited; });
+      default: return list;
     }
   }
 
@@ -442,16 +545,16 @@
       return (
         '<tr class="' + trClass + '">' +
           '<td class="date-cell"><span class="date-main">' + escapeHtml(d.dateStr) + '</span><span class="date-week ' + (isWk ? 'is-wk' : '') + '">' + escapeHtml(d.weekdayName) + '</span>' + holidayTag + '</td>' +
-          '<td><select class="day-select type-' + d.dayType + '" data-date="' + escapeHtml(d.dateStr) + '">' +
+          '<td data-label="日历类型"><select class="day-select type-' + d.dayType + '" data-date="' + escapeHtml(d.dateStr) + '">' +
             '<option value="workday"' + (d.dayType === 'workday' ? ' selected' : '') + '>工作日</option>' +
             '<option value="makeup"' + (d.dayType === 'makeup' ? ' selected' : '') + '>补班(按工作日)</option>' +
             '<option value="weekend"' + (d.dayType === 'weekend' ? ' selected' : '') + '>周末/休息日</option>' +
           '</select></td>' +
-          '<td class="punch-pair">' + punchText + noteHtml + '</td>' +
-          '<td class="punch-pair">' + escapeHtml(stdText) + '</td>' +
-          '<td><div class="badges-stack">' + badges.join('') + '</div></td>' +
-          '<td class="col-num">' + otHtml + '</td>' +
-          '<td class="formula-cell">' + escapeHtml(d.formulaText) + '</td>' +
+          '<td class="punch-pair" data-label="打卡">' + punchText + noteHtml + '</td>' +
+          '<td class="punch-pair" data-label="基准">' + escapeHtml(stdText) + '</td>' +
+          '<td data-label="状态"><div class="badges-stack">' + badges.join('') + '</div></td>' +
+          '<td class="col-num" data-label="加班时长">' + otHtml + '</td>' +
+          '<td class="formula-cell" data-label="明细">' + escapeHtml(d.formulaText) + '</td>' +
           '<td class="col-action"><button class="btn-link btn-edit-day" data-date="' + escapeHtml(d.dateStr) + '" type="button">修正/请假</button></td>' +
         '</tr>'
       );
@@ -585,6 +688,14 @@
         loadMatrix(best.matrix, label);
       } catch (err) {
         console.error(err);
+        if (window.OvertimeDiagnostics) {
+          window.OvertimeDiagnostics.record({
+            source: 'app.js',
+            stage: 'handleFile',
+            code: 'FILE_PARSE_FAILED',
+            message: err && err.message ? err.message : String(err),
+          });
+        }
         showToast('解析文件失败，请确认是有效的 Excel 或 CSV 文件');
       }
     };
@@ -799,9 +910,51 @@
     }
   });
 
-  $('btnLeaveAm').addEventListener('click', function () { editLeaveStart.value = '08:30'; editLeaveEnd.value = '12:00'; });
-  $('btnLeavePm').addEventListener('click', function () { editLeaveStart.value = '13:30'; editLeaveEnd.value = '18:00'; });
-  $('btnLeaveClear').addEventListener('click', function () { editLeaveStart.value = ''; editLeaveEnd.value = ''; });
+  $('btnCalPrev').addEventListener('click', function () {
+    state.calMonth--;
+    if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+    renderCalendar(state.report);
+  });
+  $('btnCalNext').addEventListener('click', function () {
+    state.calMonth++;
+    if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+    renderCalendar(state.report);
+  });
+  calDaysGrid.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-cal-date]');
+    if (!btn) return;
+    const d = btn.dataset.calDate;
+    state.selectedDate = state.selectedDate === d ? null : d;
+    renderCalendar(state.report);
+    renderTable(state.report);
+  });
+
+  $('btnExportLogs').addEventListener('click', async function () {
+    if (!window.OvertimeDiagnostics) return;
+    const count = await window.OvertimeDiagnostics.exportLogs();
+    showToast('已导出脱敏诊断日志（共 ' + count + ' 条）');
+  });
+
+  document.querySelectorAll('[data-quick-out]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      editCheckOut.value = btn.dataset.quickOut;
+    });
+  });
+
+  document.querySelectorAll('[data-quick-leave]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const val = btn.dataset.quickLeave;
+      if (!val) {
+        editLeaveStart.value = '';
+        editLeaveEnd.value = '';
+      } else {
+        const parts = val.split('-');
+        editLeaveStart.value = parts[0];
+        editLeaveEnd.value = parts[1];
+      }
+    });
+  });
+
   $('btnRestoreDay').addEventListener('click', function () {
     if (!state.editingDate) return;
     delete state.dayEdits[state.editingDate];

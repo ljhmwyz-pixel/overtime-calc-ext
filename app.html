@@ -72,6 +72,7 @@
           <input id="optHourlyRate" type="number" min="0" step="5" placeholder="留空关闭" />
         </label>
         <button id="btnResetAll" class="btn btn-ghost btn-sm" type="button">重置当前表修正</button>
+        <button id="btnExportLogs" class="btn btn-ghost btn-sm" type="button" title="导出脱敏后的运行诊断日志（不含姓名与打卡明细）">导出诊断日志</button>
       </div>
     </section>
 
@@ -112,40 +113,62 @@
       </div>
     </section>
 
-    <!-- 明细表格 -->
-    <section id="tableSection" class="card table-card hidden">
-      <div class="table-toolbar">
-        <div class="filter-pills" id="filterPills">
-          <button class="pill active" data-filter="all" type="button">全部日期</button>
-          <button class="pill" data-filter="overtime" type="button">仅有加班</button>
-          <button class="pill" data-filter="weekday" type="button">平时加班</button>
-          <button class="pill" data-filter="weekend" type="button">周末加班</button>
-          <button class="pill" data-filter="abnormal" type="button">迟到 / 请假 / 未签退</button>
+    <!-- 主内容区：左侧月历 + 右侧明细表（窄屏自动变逐日卡片） -->
+    <section id="tableSection" class="workspace-grid hidden">
+      <aside id="calendarCard" class="card calendar-card">
+        <div class="cal-header">
+          <button id="btnCalPrev" class="cal-nav" type="button" aria-label="上个月">‹</button>
+          <span id="calMonthTitle" class="cal-title">2026 年 12 月</span>
+          <button id="btnCalNext" class="cal-nav" type="button" aria-label="下个月">›</button>
         </div>
-        <div class="toolbar-right">
-          <label class="control-toggle toolbar-toggle" title="关闭后按原始考勤重算，方便对比；再次开启恢复所有已保存修正">
-            <input id="optApplyEdits" type="checkbox" checked />
-            <span>应用历史修正</span>
-          </label>
-          <span class="toolbar-tip">优先级：手动 &gt; 法定日历 &gt; 表内标记</span>
+        <div class="cal-weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>考勤日期</th>
-              <th>日历类型</th>
-              <th>签到 / 签退</th>
-              <th>起算 / 基准下班</th>
-              <th>状态与类别</th>
-              <th class="col-num">加班时长</th>
-              <th>计算明细</th>
-              <th class="col-action">操作</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody"></tbody>
-        </table>
+        <div id="calDaysGrid" class="cal-days"></div>
+        <div class="cal-legend">
+          <span><i class="lg-dot weekday"></i>平时加班</span>
+          <span><i class="lg-dot weekend"></i>周末加班</span>
+          <span><i class="lg-dot late"></i>迟到</span>
+          <span><i class="lg-dot leave"></i>请假</span>
+          <span><i class="lg-dot incomplete"></i>未签退</span>
+        </div>
+        <div id="calSelectedTip" class="cal-selected-tip hidden"></div>
+      </aside>
+
+      <div class="card table-card">
+        <div class="table-toolbar">
+          <div class="filter-pills" id="filterPills">
+            <button class="pill active" data-filter="all" type="button">全部日期</button>
+            <button class="pill" data-filter="overtime" type="button">仅有加班</button>
+            <button class="pill" data-filter="weekday" type="button">平时加班</button>
+            <button class="pill" data-filter="weekend" type="button">周末加班</button>
+            <button class="pill" data-filter="abnormal" type="button">迟到 / 请假 / 未签退</button>
+          </div>
+          <div class="toolbar-right">
+            <label class="control-toggle toolbar-toggle" title="关闭后按原始考勤重算，方便对比；再次开启恢复所有已保存修正">
+              <input id="optApplyEdits" type="checkbox" checked />
+              <span>应用历史修正</span>
+            </label>
+            <span class="toolbar-tip">优先级：手动 &gt; 法定日历 &gt; 表内标记</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>考勤日期</th>
+                <th>日历类型</th>
+                <th>签到 / 签退</th>
+                <th>起算 / 基准下班</th>
+                <th>状态与类别</th>
+                <th class="col-num">加班时长</th>
+                <th>计算明细</th>
+                <th class="col-action">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
@@ -167,15 +190,28 @@
             <label class="field"><span>签到时间 (HH:MM)</span><input id="editCheckIn" type="time" /></label>
             <label class="field"><span>签退时间 (HH:MM)</span><input id="editCheckOut" type="time" /></label>
           </div>
+          <div class="quick-tags" style="margin-top:8px;">
+            <span class="quick-label">快捷签退：</span>
+            <button class="chip chip-muted" data-quick-out="18:00" type="button">18:00</button>
+            <button class="chip chip-muted" data-quick-out="19:00" type="button">19:00</button>
+            <button class="chip chip-muted" data-quick-out="20:00" type="button">20:00</button>
+            <button class="chip chip-muted" data-quick-out="20:30" type="button">20:30</button>
+            <button class="chip chip-muted" data-quick-out="21:00" type="button">21:00</button>
+            <button class="chip chip-muted" data-quick-out="21:30" type="button">21:30</button>
+            <button class="chip chip-muted" data-quick-out="22:00" type="button">22:00</button>
+          </div>
           <p class="field-hint">漏打卡或需要预估今天下班时长时，可直接补填；最晚当天 23:59。</p>
         </div>
         <div class="form-section">
           <div class="form-section-title">
             <span>请假时间段（可选）</span>
             <div class="quick-tags">
-              <button class="chip" id="btnLeaveAm" type="button">上午半天 08:30-12:00</button>
-              <button class="chip" id="btnLeavePm" type="button">下午半天 13:30-18:00</button>
-              <button class="chip chip-muted" id="btnLeaveClear" type="button">清除请假</button>
+              <button class="chip" data-quick-leave="08:30-12:00" type="button">上午半天</button>
+              <button class="chip" data-quick-leave="13:30-18:00" type="button">下午半天</button>
+              <button class="chip" data-quick-leave="08:30-09:30" type="button">早请1h</button>
+              <button class="chip" data-quick-leave="08:30-10:30" type="button">早请2h</button>
+              <button class="chip" data-quick-leave="16:00-18:00" type="button">晚请2h</button>
+              <button class="chip chip-muted" data-quick-leave="" type="button">清除</button>
             </div>
           </div>
           <div class="form-row-2">
@@ -236,6 +272,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="vendor/xlsx.full.min.js"></script>
+  <script src="diagnostics.js"></script>
   <script src="calc.js"></script>
   <script src="app.js"></script>
 </body>

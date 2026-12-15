@@ -450,6 +450,14 @@
       delete grid.dataset.otSig;
       scanAndInject();
     } catch (err) {
+      if (window.OvertimeDiagnostics) {
+        window.OvertimeDiagnostics.record({
+          source: 'content-hr.js',
+          stage: 'collectAllPages',
+          code: 'MULTI_PAGE_FAILED',
+          message: err && err.message ? err.message : String(err),
+        });
+      }
       if (btn) {
         btn.textContent = err.message || '跨页读取失败';
         setTimeout(function () {
